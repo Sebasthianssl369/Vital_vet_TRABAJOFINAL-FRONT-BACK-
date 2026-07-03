@@ -1,6 +1,8 @@
-// src/services/historialService.js
+﻿// src/services/historialService.js
 
-const API_URL = 'http://localhost:8080/api/historial'
+import { API_BASE_URL } from './apiConfig'
+
+const API_URL = `${API_BASE_URL}/historial`
 
 const normalizarHistorial = (h) => {
   return {
@@ -61,13 +63,13 @@ const manejarError = async (response, mensajeDefault) => {
 
 export const getHistorial = async () => {
   const response = await fetch(API_URL)
-  const data = await manejarError(response, 'No se pudo cargar el historial clínico.')
+  const data = await manejarError(response, 'No se pudo cargar el historial clÃ­nico.')
   return normalizarHistoriales(data)
 }
 
 export const getHistorialById = async (id_historial) => {
   const response = await fetch(`${API_URL}/${id_historial}`)
-  const data = await manejarError(response, 'No se pudo cargar el registro clínico.')
+  const data = await manejarError(response, 'No se pudo cargar el registro clÃ­nico.')
   return normalizarHistorial(data)
 }
 
@@ -99,7 +101,7 @@ export const crearHistorial = async (data) => {
   }
 
   if (!data.motivo || !data.diagnostico || !data.tratamiento) {
-    throw new Error('Motivo, diagnóstico y tratamiento son obligatorios.')
+    throw new Error('Motivo, diagnÃ³stico y tratamiento son obligatorios.')
   }
 
   const response = await fetch(API_URL, {
@@ -110,7 +112,7 @@ export const crearHistorial = async (data) => {
     body: JSON.stringify(prepararHistorialParaBackend(data))
   })
 
-  const result = await manejarError(response, 'No se pudo registrar el historial clínico.')
+  const result = await manejarError(response, 'No se pudo registrar el historial clÃ­nico.')
   return normalizarHistorial(result)
 }
 
@@ -123,7 +125,7 @@ export const actualizarHistorial = async (id_historial, data) => {
     body: JSON.stringify(prepararHistorialParaBackend(data))
   })
 
-  const result = await manejarError(response, 'No se pudo actualizar el historial clínico.')
+  const result = await manejarError(response, 'No se pudo actualizar el historial clÃ­nico.')
   return normalizarHistorial(result)
 }
 
@@ -132,7 +134,7 @@ export const eliminarHistorial = async (id_historial) => {
     method: 'DELETE'
   })
 
-  const result = await manejarError(response, 'No se pudo eliminar el historial clínico.')
+  const result = await manejarError(response, 'No se pudo eliminar el historial clÃ­nico.')
 
   return {
     id_historial,
@@ -141,3 +143,5 @@ export const eliminarHistorial = async (id_historial) => {
     message: result.message
   }
 }
+
+

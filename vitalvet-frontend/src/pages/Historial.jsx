@@ -38,6 +38,38 @@ const iconoEspecie = (especie) => {
   return '🐾'
 }
 
+const obtenerIdHistorial = (h) => {
+  return h?.idHistorial ?? h?.id_historial ?? h?.id
+}
+
+const obtenerIdMascotaHistorial = (h) => {
+  return h?.idMascota ?? h?.id_mascota
+}
+
+const obtenerIdVeterinarioHistorial = (h) => {
+  return h?.idVeterinario ?? h?.id_veterinario
+}
+
+const obtenerIdCitaHistorial = (h) => {
+  return h?.idCita ?? h?.id_cita
+}
+
+const obtenerIdMascota = (m) => {
+  return m?.idMascota ?? m?.id_mascota ?? m?.id
+}
+
+const obtenerIdClienteMascota = (m) => {
+  return m?.idCliente ?? m?.id_cliente
+}
+
+const obtenerIdCliente = (c) => {
+  return c?.idCliente ?? c?.id_cliente ?? c?.id
+}
+
+const obtenerIdVeterinario = (v) => {
+  return v?.idVeterinario ?? v?.id_veterinario ?? v?.id
+}
+
 const formatFecha = (fecha) => {
   if (!fecha) return 'Sin fecha'
 
@@ -55,6 +87,15 @@ const formatFecha = (fecha) => {
   return `${day}/${month}/${year}${time ? ` · ${time}` : ''}`
 }
 
+const ordenarPorFechaDesc = (lista) => {
+  return [...lista].sort((a, b) => {
+    const fechaA = new Date(a.fecha || 0).getTime()
+    const fechaB = new Date(b.fecha || 0).getTime()
+
+    return fechaB - fechaA
+  })
+}
+
 export default function Historial() {
   const [historial, setHistorial] = useState([])
   const [mascotas, setMascotas] = useState([])
@@ -68,75 +109,118 @@ export default function Historial() {
   const [filtroEstado, setFiltroEstado] = useState('Todos')
   const [detalle, setDetalle] = useState(null)
 
-  useEffect(() => {
-    const cargarDatos = async () => {
-      try {
-        setLoading(true)
-        setErrorPage('')
+  const cargarDatos = async () => {
+    try {
+      setLoading(true)
+      setErrorPage('')
 
-        const [
-          dataHistorial,
-          dataMascotas,
-          dataClientes,
-          dataVeterinarios
-        ] = await Promise.all([
-          getHistorial(),
-          getMascotas(),
-          getClientes(),
-          getVeterinarios()
-        ])
+      const [
+        dataHistorial,
+        dataMascotas,
+        dataClientes,
+        dataVeterinarios
+      ] = await Promise.all([
+        getHistorial(),
+        getMascotas(),
+        getClientes(),
+        getVeterinarios()
+      ])
 
-        setHistorial(dataHistorial)
-        setMascotas(dataMascotas)
-        setClientes(dataClientes)
-        setVeterinarios(dataVeterinarios)
-      } catch (error) {
-        setErrorPage(error.message || 'Error al cargar el historial clínico.')
-      } finally {
-        setLoading(false)
-      }
+      setHistorial(Array.isArray(dataHistorial) ? dataHistorial : [])
+      setMascotas(Array.isArray(dataMascotas) ? dataMascotas : [])
+      setClientes(Array.isArray(dataClientes) ? dataClientes : [])
+      setVeterinarios(Array.isArray(dataVeterinarios) ? dataVeterinarios : [])
+    } catch (error) {
+      setErrorPage(error.message || 'Error al cargar el historial clínico.')
+    } finally {
+      setLoading(false)
     }
+  }
 
+  useEffect(() => {
     cargarDatos()
   }, [])
 
-  const mascotaById = (id) =>
-    mascotas.find(m => Number(m.id_mascota || m.idMascota) === Number(id))
+  useEffect(() => {
+    const actualizarAlVolver = () => {
+      if (document.visibilityState === 'visible') {
+        cargarDatos()
+      }
+    }
 
-  const clienteById = (id) =>
-    clientes.find(c => Number(c.id_cliente || c.idCliente) === Number(id))
+    document.addEventListener('visibilitychange', actualizarAlVolver)
 
-  const veterinarioById = (id) =>
-    veterinarios.find(v => Number(v.id_veterinario || v.idVeterinario) === Number(id))
+    return () => {
+      document.removeEventListener('visibilitychange', actualizarAlVolver)
+    }
+  }, [])
+
+  const mascotaById = (id) => {
+    return mascotas.find(m =>
+      Number(obtenerIdMascota(m)) === Number(id)
+    )
+  }
+
+  const clienteById = (id) => {
+    return clientes.find(c =>
+      Number(obtenerIdCliente(c)) === Number(id)
+    )
+  }
+
+  const veterinarioById = (id) => {
+    return veterinarios.find(v =>
+      Number(obtenerIdVeterinario(v)) === Number(id)
+    )
+  }
 
   const normalizarHistorial = (h) => {
-    const idMascota = h.id_mascota || h.idMascota
-    const idVeterinario = h.id_veterinario || h.idVeterinario
+    const idHistorial = obtenerIdHistorial(h)
+    const idMascota = obtenerIdMascotaHistorial(h)
+    const idVeterinario = obtenerIdVeterinarioHistorial(h)
+    const idCita = obtenerIdCitaHistorial(h)
 
     const mascota = mascotaById(idMascota)
-    const cliente = clienteById(mascota?.id_cliente || mascota?.idCliente)
+    const idClienteMascota = obtenerIdClienteMascota(mascota)
+    const cliente = clienteById(idClienteMascota)
     const veterinario = veterinarioById(idVeterinario)
+
+    const estadoVisual = h.estado || h.estadoAtencion || 'Completada'
 
     return {
       ...h,
-      id_historial: h.id_historial || h.idHistorial,
+
+      id: idHistorial,
+      id_historial: idHistorial,
+      idHistorial,
+
       id_mascota: idMascota,
+      idMascota,
+
       id_veterinario: idVeterinario,
-      id_cita: h.id_cita || h.idCita,
+      idVeterinario,
 
-      // El backend actual no tiene campo estado en historial_clinico.
-      // Lo usamos como estado visual.
-      estado: h.estado || 'Completada',
+      id_cita: idCita,
+      idCita,
 
-      mascotaNombre: mascota?.nombre || 'Sin mascota',
+      fecha: h.fecha || h.fechaAtencion || h.fecha_creacion || null,
+
+      estado: estadoVisual,
+
+      mascotaNombre: mascota?.nombre || `Mascota ID ${idMascota || 'N/A'}`,
       especie: mascota?.especie || 'Otro',
       raza: mascota?.raza || 'Sin raza',
       edad: mascota?.edad ?? '-',
-      clienteNombre: cliente ? `${cliente.nombre} ${cliente.apellido}` : 'Sin cliente',
+
+      clienteNombre: cliente
+        ? `${cliente.nombre || ''} ${cliente.apellido || ''}`.trim()
+        : 'Sin cliente',
+
       veterinarioNombre: veterinario
-        ? `Dr(a). ${veterinario.nombre} ${veterinario.apellido}`
+        ? `Dr(a). ${veterinario.nombre || ''} ${veterinario.apellido || ''}`.trim()
         : 'Sin veterinario',
+
       especialidad: veterinario?.especialidad || 'Sin especialidad',
+
       motivo: h.motivo || 'Sin motivo',
       diagnostico: h.diagnostico || 'Sin diagnóstico',
       tratamiento: h.tratamiento || 'Sin tratamiento',
@@ -144,17 +228,21 @@ export default function Historial() {
     }
   }
 
-  const historialNormalizado = historial.map(normalizarHistorial)
+  const historialNormalizado = ordenarPorFechaDesc(
+    historial.map(normalizarHistorial)
+  )
 
   const filtered = historialNormalizado.filter(item => {
     const texto = `
       ${item.clienteNombre}
       ${item.mascotaNombre}
       ${item.especie}
+      ${item.raza}
       ${item.motivo}
       ${item.diagnostico}
       ${item.tratamiento}
       ${item.veterinarioNombre}
+      ${item.especialidad}
     `.toLowerCase()
 
     const matchBusqueda = texto.includes(busqueda.toLowerCase())
@@ -166,7 +254,12 @@ export default function Historial() {
   const totalHistoriales = historialNormalizado.length
   const completadas = historialNormalizado.filter(h => h.estado === 'Completada').length
   const pendientes = historialNormalizado.filter(h => h.estado === 'Pendiente').length
-  const mascotasAtendidas = new Set(historialNormalizado.map(h => h.id_mascota)).size
+
+  const mascotasAtendidas = new Set(
+    historialNormalizado
+      .map(h => h.id_mascota)
+      .filter(Boolean)
+  ).size
 
   const estadoStyle = {
     Completada: {
@@ -207,7 +300,6 @@ export default function Historial() {
 
   return (
     <div>
-      {/* HEADER */}
       <div style={styles.header}>
         <div>
           <h1 style={styles.title}>Historial clínico global</h1>
@@ -217,7 +309,6 @@ export default function Historial() {
         </div>
       </div>
 
-      {/* KPIS */}
       <div style={styles.kpiGrid}>
         <div style={styles.kpiCard}>
           <div style={{ ...styles.kpiIcon, background: 'var(--primary-light)', color: 'var(--primary)' }}>
@@ -264,7 +355,6 @@ export default function Historial() {
         </div>
       </div>
 
-      {/* FILTROS */}
       <div style={styles.toolbar}>
         <div style={styles.searchWrap}>
           <Search size={15} style={styles.searchIcon} />
@@ -289,7 +379,6 @@ export default function Historial() {
         </select>
       </div>
 
-      {/* TABLA */}
       <div style={styles.card}>
         <div style={styles.cardHeader}>
           <div>
@@ -316,7 +405,7 @@ export default function Historial() {
 
             <tbody>
               {filtered.map((item, i) => (
-                <tr key={item.id_historial} style={i % 2 === 0 ? styles.trEven : {}}>
+                <tr key={item.id_historial || i} style={i % 2 === 0 ? styles.trEven : {}}>
                   <td style={styles.td}>
                     <div style={styles.iconText}>
                       <CalendarDays size={14} />
@@ -340,7 +429,7 @@ export default function Historial() {
                       <div>
                         <b>{item.mascotaNombre}</b>
                         <p style={styles.petSub}>
-                          {item.raza} · {item.edad} años
+                          {item.raza} · {item.edad !== '-' ? `${item.edad} años` : 'Edad no registrada'}
                         </p>
                       </div>
                     </div>
@@ -358,7 +447,7 @@ export default function Historial() {
                   </td>
 
                   <td style={styles.td}>
-                    <span style={{ ...styles.badge, ...(estadoStyle[item.estado] || {}) }}>
+                    <span style={{ ...styles.badge, ...(estadoStyle[item.estado] || estadoStyle.Completada) }}>
                       {item.estado}
                     </span>
                   </td>
@@ -383,7 +472,6 @@ export default function Historial() {
         )}
       </div>
 
-      {/* MODAL DETALLE */}
       {detalle && (
         <div style={styles.overlay}>
           <div style={styles.modal}>
@@ -409,10 +497,10 @@ export default function Historial() {
                 <div>
                   <h2 style={styles.detailTitle}>{detalle.mascotaNombre}</h2>
                   <p style={styles.detailSub}>
-                    {detalle.raza} · {detalle.edad} años · {detalle.especie}
+                    {detalle.raza} · {detalle.edad !== '-' ? `${detalle.edad} años` : 'Edad no registrada'} · {detalle.especie}
                   </p>
 
-                  <span style={{ ...styles.badge, ...(estadoStyle[detalle.estado] || {}) }}>
+                  <span style={{ ...styles.badge, ...(estadoStyle[detalle.estado] || estadoStyle.Completada) }}>
                     {detalle.estado}
                   </span>
                 </div>

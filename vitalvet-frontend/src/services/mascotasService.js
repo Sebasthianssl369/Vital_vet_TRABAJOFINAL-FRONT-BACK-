@@ -1,6 +1,8 @@
-// src/services/mascotasService.js
+﻿/// src/services/mascotasService.js
 
-const API_URL = 'http://localhost:8080/api/mascotas'
+import { API_BASE_URL } from './apiConfig'
+
+const API_URL = `${API_BASE_URL}/mascotas`
 
 const normalizarMascota = (m) => {
   return {
@@ -10,9 +12,16 @@ const normalizarMascota = (m) => {
     id_mascota: m.idMascota ?? m.id_mascota,
     id_cliente: m.idCliente ?? m.id_cliente,
 
-    // También dejamos camelCase para backend
+    // TambiÃ©n dejamos camelCase para backend
     idMascota: m.idMascota ?? m.id_mascota,
-    idCliente: m.idCliente ?? m.id_cliente
+    idCliente: m.idCliente ?? m.id_cliente,
+
+    // Fechas en ambos formatos
+    fecha_nacimiento: m.fechaNacimiento ?? m.fecha_nacimiento ?? null,
+    fechaNacimiento: m.fechaNacimiento ?? m.fecha_nacimiento ?? null,
+
+    ultima_visita: m.ultimaVisita ?? m.ultima_visita ?? null,
+    ultimaVisita: m.ultimaVisita ?? m.ultima_visita ?? ''
   }
 }
 
@@ -25,14 +34,24 @@ const prepararMascotaParaBackend = (data) => {
     idCliente: Number(data.idCliente ?? data.id_cliente),
     nombre: data.nombre,
     especie: data.especie,
-    raza: data.raza,
+    raza: data.raza || '',
     edad: data.edad !== '' && data.edad !== undefined ? Number(data.edad) : 0,
     sexo: data.sexo,
-    peso: data.peso !== '' && data.peso !== undefined && data.peso !== null
-      ? Number(data.peso)
-      : null,
-    color: data.color,
+    peso:
+      data.peso !== '' &&
+      data.peso !== undefined &&
+      data.peso !== null
+        ? Number(data.peso)
+        : null,
+    color: data.color || '',
     fechaNacimiento: data.fechaNacimiento ?? data.fecha_nacimiento ?? null,
+
+    // Campo clave para guardar en MySQL como ultima_visita
+    ultimaVisita:
+      data.ultimaVisita && data.ultimaVisita !== 'Sin registro'
+        ? data.ultimaVisita
+        : null,
+
     estado: data.estado || 'Activo',
     observaciones: data.observaciones || ''
   }
@@ -71,12 +90,16 @@ export const crearMascota = async (data) => {
     throw new Error('Nombre de mascota y propietario son obligatorios.')
   }
 
+  const payload = prepararMascotaParaBackend(data)
+
+  console.log('CREANDO MASCOTA - PAYLOAD:', payload)
+
   const response = await fetch(API_URL, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify(prepararMascotaParaBackend(data))
+    body: JSON.stringify(payload)
   })
 
   const result = await manejarError(response, 'No se pudo registrar la mascota.')
@@ -84,15 +107,24 @@ export const crearMascota = async (data) => {
 }
 
 export const actualizarMascota = async (id_mascota, data) => {
+  const payload = prepararMascotaParaBackend(data)
+
+  console.log('EDITANDO MASCOTA ID:', id_mascota)
+  console.log('DATA ORIGINAL:', data)
+  console.log('PAYLOAD ENVIADO A BACKEND:', payload)
+
   const response = await fetch(`${API_URL}/${id_mascota}`, {
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify(prepararMascotaParaBackend(data))
+    body: JSON.stringify(payload)
   })
 
   const result = await manejarError(response, 'No se pudo actualizar la mascota.')
+
+  console.log('RESPUESTA BACKEND:', result)
+
   return normalizarMascota(result)
 }
 
@@ -110,3 +142,5 @@ export const eliminarMascota = async (id_mascota) => {
     message: result.message
   }
 }
+
+

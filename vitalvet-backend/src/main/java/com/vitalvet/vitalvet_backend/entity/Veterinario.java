@@ -39,6 +39,10 @@ public class Veterinario {
 
     @Column(length = 20)
     private String foto;
+     
+    @Column(length = 255)
+    private String horarios;
+
 
     @Builder.Default
     @Column(nullable = false, length = 20)

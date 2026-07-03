@@ -48,6 +48,10 @@ public class MascotaService {
         mascota.setPeso(datos.getPeso());
         mascota.setColor(datos.getColor());
         mascota.setFechaNacimiento(datos.getFechaNacimiento());
+
+        // Campo agregado para guardar la última visita
+        mascota.setUltimaVisita(datos.getUltimaVisita());
+
         mascota.setEstado(datos.getEstado());
         mascota.setObservaciones(datos.getObservaciones());
 

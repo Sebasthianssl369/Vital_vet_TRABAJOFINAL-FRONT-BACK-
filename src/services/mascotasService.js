@@ -1,6 +1,6 @@
-// src/services/mascotasService.js
+import { API_BASE_URL } from './apiConfig'
 
-const API_URL = 'http://localhost:8080/api/mascotas'
+const API_URL = `${API_BASE_URL}/mascotas`
 
 const normalizarMascota = (m) => {
   return {
@@ -12,7 +12,14 @@ const normalizarMascota = (m) => {
 
     // También dejamos camelCase para backend
     idMascota: m.idMascota ?? m.id_mascota,
-    idCliente: m.idCliente ?? m.id_cliente
+    idCliente: m.idCliente ?? m.id_cliente,
+
+    // Fechas en ambos formatos
+    fecha_nacimiento: m.fechaNacimiento ?? m.fecha_nacimiento,
+    fechaNacimiento: m.fechaNacimiento ?? m.fecha_nacimiento,
+
+    ultima_visita: m.ultimaVisita ?? m.ultima_visita,
+    ultimaVisita: m.ultimaVisita ?? m.ultima_visita
   }
 }
 
@@ -28,11 +35,18 @@ const prepararMascotaParaBackend = (data) => {
     raza: data.raza,
     edad: data.edad !== '' && data.edad !== undefined ? Number(data.edad) : 0,
     sexo: data.sexo,
-    peso: data.peso !== '' && data.peso !== undefined && data.peso !== null
-      ? Number(data.peso)
-      : null,
+    peso:
+      data.peso !== '' &&
+      data.peso !== undefined &&
+      data.peso !== null
+        ? Number(data.peso)
+        : null,
     color: data.color,
     fechaNacimiento: data.fechaNacimiento ?? data.fecha_nacimiento ?? null,
+
+    // Campo agregado para guardar última visita
+    ultimaVisita: data.ultimaVisita ?? data.ultima_visita ?? null,
+
     estado: data.estado || 'Activo',
     observaciones: data.observaciones || ''
   }

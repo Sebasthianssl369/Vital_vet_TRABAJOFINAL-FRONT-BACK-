@@ -65,6 +65,22 @@ const badgeColor = (e) => ({
       : '#475569'
 })
 
+const obtenerUltimaVisita = (m) => {
+  return m.ultimaVisita ?? m.ultima_visita ?? ''
+}
+
+const formatearFecha = (fecha) => {
+  if (!fecha || fecha === 'Sin registro') return 'Sin registro'
+
+  const partes = String(fecha).split('-')
+
+  if (partes.length === 3) {
+    return `${partes[2]}/${partes[1]}/${partes[0]}`
+  }
+
+  return fecha
+}
+
 export default function Mascotas() {
   const [mascotas, setMascotas] = useState([])
   const [clientes, setClientes] = useState([])
@@ -119,7 +135,12 @@ export default function Mascotas() {
     cliente: m.cliente || nombreCliente(m.id_cliente || m.idCliente),
     estado: m.estado || 'Activo',
     peso: m.peso ?? '',
-    ultimaVisita: m.ultimaVisita || 'Sin registro'
+
+    // Valor real que se guarda/edita. Debe venir como yyyy-MM-dd o vacío.
+    ultimaVisita: obtenerUltimaVisita(m),
+
+    // Valor visual para tabla y ficha.
+    ultimaVisitaTexto: formatearFecha(obtenerUltimaVisita(m))
   })
 
   const mascotasNormalizadas = mascotas.map(normalizarMascota)
@@ -156,8 +177,11 @@ export default function Mascotas() {
       sexo: m.sexo || 'Macho',
       id_cliente: m.id_cliente || '',
       peso: m.peso ?? '',
-      ultimaVisita: m.ultimaVisita === 'Sin registro' ? '' : m.ultimaVisita || ''
+
+      // Carga fecha real para input type="date"
+       ultimaVisita: m.ultimaVisita || m.ultima_visita || ''
     })
+    
 
     setEditId(m.id_mascota || m.idMascota || m.id)
     setError('')
@@ -196,7 +220,9 @@ export default function Mascotas() {
       id_cliente: Number(form.id_cliente),
       estado: 'Activo',
       peso: form.peso !== '' ? Number(form.peso) : null,
-      ultimaVisita: form.ultimaVisita || 'Sin registro'
+
+      // Importante: al backend se manda null o fecha yyyy-MM-dd.
+      ultimaVisita: form.ultimaVisita || null
     }
 
     try {
@@ -401,7 +427,7 @@ export default function Mascotas() {
                     </div>
                   </td>
 
-                  <td style={styles.td}>{m.ultimaVisita || 'Sin registro'}</td>
+                  <td style={styles.td}>{m.ultimaVisitaTexto}</td>
 
                   <td style={styles.td}>
                     <span style={styles.badgeOk}>{m.estado}</span>
@@ -573,8 +599,8 @@ export default function Mascotas() {
                 <label style={styles.label}>Última visita</label>
                 <input
                   style={styles.input}
-                  placeholder="Ej: 02/05/2026"
-                  value={form.ultimaVisita}
+                  type="date"
+                  value={form.ultimaVisita || ''}
                   onChange={e => setForm({ ...form, ultimaVisita: e.target.value })}
                 />
               </div>
@@ -653,7 +679,9 @@ export default function Mascotas() {
                 <div style={styles.detailBox}>
                   <CalendarDays size={17} color="var(--primary)" />
                   <span>Última visita</span>
-                  <b>{modalDetalle.ultimaVisita || 'Sin registro'}</b>
+                  <b>
+                    {modalDetalle.ultimaVisitaTexto || formatearFecha(modalDetalle.ultimaVisita)}
+                  </b>
                 </div>
               </div>
 

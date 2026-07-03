@@ -3,7 +3,9 @@ package com.vitalvet.vitalvet_backend.service;
 import com.vitalvet.vitalvet_backend.dto.LoginRequest;
 import com.vitalvet.vitalvet_backend.dto.LoginResponse;
 import com.vitalvet.vitalvet_backend.dto.RegistroRequest;
+import com.vitalvet.vitalvet_backend.entity.Cliente;
 import com.vitalvet.vitalvet_backend.entity.Usuario;
+import com.vitalvet.vitalvet_backend.repository.ClienteRepository;
 import com.vitalvet.vitalvet_backend.repository.UsuarioRepository;
 import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Service;
@@ -12,9 +14,11 @@ import org.springframework.stereotype.Service;
 public class AuthService {
 
     private final UsuarioRepository usuarioRepository;
+    private final ClienteRepository clienteRepository;
 
-    public AuthService(UsuarioRepository usuarioRepository) {
+    public AuthService(UsuarioRepository usuarioRepository, ClienteRepository clienteRepository) {
         this.usuarioRepository = usuarioRepository;
+        this.clienteRepository = clienteRepository;
     }
 
     @PostConstruct
@@ -33,25 +37,47 @@ public class AuthService {
                 .activo(true)
                 .build();
 
+        usuarioRepository.save(admin);
+
+        Cliente clienteDemo = Cliente.builder()
+                .nombre("Cliente")
+                .apellido("Demo")
+                .dni("12345678")
+                .telefono("987654321")
+                .email("cliente@vitalvet.com")
+                .estado("Activo")
+                .build();
+
+        Cliente clienteGuardado = clienteRepository.save(clienteDemo);
+
         Usuario cliente = Usuario.builder()
                 .username("cliente")
                 .password("1234")
                 .rol("cliente")
-                .nombre("Cliente")
-                .apellido("Demo")
-                .email("cliente@vitalvet.com")
-                .dni("12345678")
-                .telefono("987654321")
-                .idCliente(1L)
+                .nombre(clienteGuardado.getNombre())
+                .apellido(clienteGuardado.getApellido())
+                .email(clienteGuardado.getEmail())
+                .dni(clienteGuardado.getDni())
+                .telefono(clienteGuardado.getTelefono())
+                .idCliente(clienteGuardado.getIdCliente())
                 .activo(true)
                 .build();
 
-        usuarioRepository.save(admin);
         usuarioRepository.save(cliente);
     }
 
     public LoginResponse login(LoginRequest request) {
-        Usuario usuario = usuarioRepository.findByUsername(request.getUsername())
+        if (request.getUsername() == null || request.getUsername().trim().isEmpty()) {
+            throw new RuntimeException("El usuario es obligatorio");
+        }
+
+        if (request.getPassword() == null || request.getPassword().trim().isEmpty()) {
+            throw new RuntimeException("La contraseña es obligatoria");
+        }
+
+        String username = request.getUsername().trim().toLowerCase();
+
+        Usuario usuario = usuarioRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
 
         if (Boolean.FALSE.equals(usuario.getActivo())) {
@@ -62,19 +88,42 @@ public class AuthService {
             throw new RuntimeException("Contraseña incorrecta");
         }
 
-        if (!usuario.getRol().equalsIgnoreCase(request.getRol())) {
-            throw new RuntimeException("El rol seleccionado no corresponde al usuario");
-        }
-
         return mapToLoginResponse(usuario);
     }
 
     public LoginResponse registrarCliente(RegistroRequest request) {
-        if (usuarioRepository.existsByUsername(request.getUsername())) {
+        if (request.getNombre() == null || request.getNombre().trim().isEmpty()) {
+            throw new RuntimeException("El nombre es obligatorio");
+        }
+
+        if (request.getApellido() == null || request.getApellido().trim().isEmpty()) {
+            throw new RuntimeException("El apellido es obligatorio");
+        }
+
+        if (request.getDni() == null || request.getDni().trim().isEmpty()) {
+            throw new RuntimeException("El DNI es obligatorio");
+        }
+
+        if (request.getEmail() == null || request.getEmail().trim().isEmpty()) {
+            throw new RuntimeException("El correo es obligatorio");
+        }
+
+        if (request.getUsername() == null || request.getUsername().trim().isEmpty()) {
+            throw new RuntimeException("El nombre de usuario es obligatorio");
+        }
+
+        if (request.getPassword() == null || request.getPassword().trim().isEmpty()) {
+            throw new RuntimeException("La contraseña es obligatoria");
+        }
+
+        String username = request.getUsername().trim().toLowerCase();
+        String email = request.getEmail().trim().toLowerCase();
+
+        if (usuarioRepository.existsByUsername(username)) {
             throw new RuntimeException("El nombre de usuario ya existe");
         }
 
-        if (usuarioRepository.existsByEmail(request.getEmail())) {
+        if (usuarioRepository.existsByEmail(email)) {
             throw new RuntimeException("El correo ya está registrado");
         }
 
@@ -82,18 +131,27 @@ public class AuthService {
             throw new RuntimeException("El DNI ya está registrado");
         }
 
-        Long nuevoIdCliente = usuarioRepository.count() + 1;
+        Cliente cliente = Cliente.builder()
+                .nombre(request.getNombre().trim())
+                .apellido(request.getApellido().trim())
+                .dni(request.getDni().trim())
+                .telefono(request.getTelefono())
+                .email(email)
+                .estado("Activo")
+                .build();
+
+        Cliente clienteGuardado = clienteRepository.save(cliente);
 
         Usuario usuario = Usuario.builder()
-                .username(request.getUsername())
+                .username(username)
                 .password(request.getPassword())
                 .rol("cliente")
-                .nombre(request.getNombre())
-                .apellido(request.getApellido())
-                .dni(request.getDni())
-                .telefono(request.getTelefono())
-                .email(request.getEmail())
-                .idCliente(nuevoIdCliente)
+                .nombre(clienteGuardado.getNombre())
+                .apellido(clienteGuardado.getApellido())
+                .dni(clienteGuardado.getDni())
+                .telefono(clienteGuardado.getTelefono())
+                .email(clienteGuardado.getEmail())
+                .idCliente(clienteGuardado.getIdCliente())
                 .activo(true)
                 .build();
 

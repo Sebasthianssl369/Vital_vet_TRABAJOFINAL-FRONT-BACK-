@@ -23,6 +23,8 @@ import {
   eliminarVeterinario as eliminarVeterinarioService
 } from '../services/veterinariosService'
 
+const HORARIOS_DEFAULT = '09:00, 10:30, 12:00'
+
 const emptyForm = {
   nombre: '',
   apellido: '',
@@ -31,7 +33,7 @@ const emptyForm = {
   email: '',
   estado: 'Activo',
   foto: '👨‍⚕️',
-  horarios: '09:00, 10:30, 12:00',
+  horarios: HORARIOS_DEFAULT,
   citasAsignadas: 0
 }
 
@@ -44,21 +46,38 @@ const especialidades = [
   'Emergencias'
 ]
 
-const normalizarVeterinario = (v) => ({
-  ...v,
-  id_veterinario: v.id_veterinario || v.idVeterinario,
-  idVeterinario: v.idVeterinario || v.id_veterinario,
-  estado: v.estado || 'Activo',
-  foto: v.foto || '👨‍⚕️',
+const convertirHorariosAArray = (horarios) => {
+  if (Array.isArray(horarios)) {
+    return horarios.map(h => String(h).trim()).filter(Boolean)
+  }
 
-  // Temporal hasta conectar la tabla horarios_veterinario
-  horarios: Array.isArray(v.horarios) && v.horarios.length > 0
-    ? v.horarios
-    : ['09:00', '10:30', '12:00'],
+  if (typeof horarios === 'string') {
+    return horarios.split(',').map(h => h.trim()).filter(Boolean)
+  }
 
-  // Temporal hasta conectar citas reales
-  citasAsignadas: Number(v.citasAsignadas || 0)
-})
+  return HORARIOS_DEFAULT.split(',').map(h => h.trim())
+}
+
+const convertirHorariosATexto = (horarios) => {
+  return convertirHorariosAArray(horarios).join(', ')
+}
+
+const normalizarVeterinario = (v) => {
+  const horariosTexto = convertirHorariosATexto(
+    v.horarios || v.horariosTexto || HORARIOS_DEFAULT
+  )
+
+  return {
+    ...v,
+    id_veterinario: v.id_veterinario || v.idVeterinario,
+    idVeterinario: v.idVeterinario || v.id_veterinario,
+    estado: v.estado || 'Activo',
+    foto: v.foto || '👨‍⚕️',
+    horarios: horariosTexto,
+    horariosArray: convertirHorariosAArray(horariosTexto),
+    citasAsignadas: Number(v.citasAsignadas || 0)
+  }
+}
 
 const validarEmail = (email) => {
   if (!email) return true
@@ -118,6 +137,19 @@ export default function Veterinarios() {
   const openEdit = (v) => {
     const vetId = v.id_veterinario || v.idVeterinario
 
+    const horariosTexto = convertirHorariosATexto(
+      v.horariosArray?.length
+        ? v.horariosArray
+        : v.horarios || HORARIOS_DEFAULT
+    )
+
+    console.log('EDITANDO VETERINARIO:', {
+      vetId,
+      nombre: v.nombre,
+      apellido: v.apellido,
+      horariosActuales: horariosTexto
+    })
+
     setForm({
       nombre: v.nombre || '',
       apellido: v.apellido || '',
@@ -126,7 +158,7 @@ export default function Veterinarios() {
       email: v.email || '',
       estado: v.estado || 'Activo',
       foto: v.foto || '👨‍⚕️',
-      horarios: Array.isArray(v.horarios) ? v.horarios.join(', ') : '',
+      horarios: horariosTexto,
       citasAsignadas: v.citasAsignadas || 0
     })
 
@@ -153,10 +185,16 @@ export default function Veterinarios() {
       return
     }
 
-    const horariosLimpios = form.horarios
+    const horariosTexto = form.horarios
       .split(',')
       .map(h => h.trim())
       .filter(Boolean)
+      .join(', ')
+
+    if (!horariosTexto) {
+      setError('Ingresa al menos un horario disponible.')
+      return
+    }
 
     const veterinarioGuardado = {
       nombre: form.nombre.trim(),
@@ -166,9 +204,14 @@ export default function Veterinarios() {
       email: form.email.trim(),
       estado: form.estado,
       foto: form.foto,
-      horarios: horariosLimpios,
+      horarios: horariosTexto,
       citasAsignadas: Number(form.citasAsignadas) || 0
     }
+
+    console.log('GUARDANDO VETERINARIO:', {
+      editId,
+      veterinarioGuardado
+    })
 
     try {
       if (editId) {
@@ -176,7 +219,9 @@ export default function Veterinarios() {
 
         const normalizado = normalizarVeterinario({
           ...actualizado,
-          horarios: horariosLimpios,
+
+          // Se fuerza el horario editado para evitar que la interfaz vuelva al valor anterior
+          horarios: horariosTexto,
           citasAsignadas: Number(form.citasAsignadas) || 0
         })
 
@@ -192,7 +237,7 @@ export default function Veterinarios() {
 
         const normalizado = normalizarVeterinario({
           ...nuevoVeterinario,
-          horarios: horariosLimpios,
+          horarios: horariosTexto,
           citasAsignadas: Number(form.citasAsignadas) || 0
         })
 
@@ -217,12 +262,13 @@ export default function Veterinarios() {
     const nuevoEstado = vetActual.estado === 'Activo' ? 'Inactivo' : 'Activo'
 
     try {
-      await cambiarEstadoVeterinario(id, nuevoEstado)
+      const actualizado = await cambiarEstadoVeterinario(id, nuevoEstado)
+      const normalizado = normalizarVeterinario(actualizado)
 
       setVeterinarios(prev =>
         prev.map(v =>
           Number(v.id_veterinario || v.idVeterinario) === Number(id)
-            ? { ...v, estado: nuevoEstado }
+            ? normalizado
             : v
         )
       )
@@ -385,7 +431,7 @@ export default function Veterinarios() {
               <div style={s.infoBox}>
                 <Clock size={16} color="var(--primary)" />
                 <span>Horarios</span>
-                <b>{v.horarios.length}</b>
+                <b>{v.horariosArray?.length || 0}</b>
               </div>
             </div>
 
@@ -398,7 +444,7 @@ export default function Veterinarios() {
               <p style={s.hoursTitle}>Horarios disponibles</p>
 
               <div style={s.hoursList}>
-                {v.horarios.map(h => (
+                {(v.horariosArray || []).map(h => (
                   <span key={h} style={s.hourChip}>
                     {h}
                   </span>
@@ -576,7 +622,7 @@ export default function Veterinarios() {
                 />
 
                 <small style={s.helper}>
-                  Escribe los horarios separados por coma. Por ahora son visuales; luego los conectamos a horarios_veterinario.
+                  Escribe los horarios separados por coma. Ejemplo: 09:00, 10:30, 12:00, 15:00
                 </small>
               </div>
 

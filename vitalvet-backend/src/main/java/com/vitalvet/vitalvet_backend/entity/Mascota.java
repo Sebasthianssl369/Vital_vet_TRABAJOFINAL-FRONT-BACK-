@@ -46,6 +46,9 @@ public class Mascota {
     @Column(name = "fecha_nacimiento")
     private LocalDate fechaNacimiento;
 
+    @Column(name = "ultima_visita")
+    private LocalDate ultimaVisita;
+
     @Builder.Default
     @Column(nullable = false, length = 20)
     private String estado = "Activo";

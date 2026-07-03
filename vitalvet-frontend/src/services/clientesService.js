@@ -1,6 +1,8 @@
-// src/services/clientesService.js
+﻿// src/services/clientesService.js
 
-const API_URL = 'http://localhost:8080/api/clientes'
+import { API_BASE_URL } from './apiConfig'
+
+const API_URL = `${API_BASE_URL}/clientes`
 
 const normalizarCliente = (c) => {
   return {
@@ -10,7 +12,7 @@ const normalizarCliente = (c) => {
     id_cliente: c.idCliente ?? c.id_cliente,
     id_usuario: c.idUsuario ?? c.id_usuario,
 
-    // También dejamos camelCase para backend
+    // TambiÃ©n dejamos camelCase para backend
     idCliente: c.idCliente ?? c.id_cliente,
     idUsuario: c.idUsuario ?? c.id_usuario
   }
@@ -105,3 +107,5 @@ export const eliminarCliente = async (id_cliente) => {
     message: result.message
   }
 }
+
+

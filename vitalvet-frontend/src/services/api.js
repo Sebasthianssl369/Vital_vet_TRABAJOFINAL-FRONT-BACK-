@@ -1,7 +1,8 @@
-// src/services/api.js
+﻿// src/services/api.js
 
-const API_URL = 'http://localhost:8080/api'
+import { API_BASE_URL } from './apiConfig'
 
+const API_URL = API_BASE_URL
 // Simulador de espera como si fuera una API real
 export const delay = (ms = 300) =>
   new Promise(resolve => setTimeout(resolve, ms))
@@ -62,3 +63,5 @@ export const api = {
     return res.json()
   }
 }
+
+

@@ -17,14 +17,16 @@ import {
   AlertCircle
 } from 'lucide-react'
 
-import { MASCOTAS } from '../data/db'
-
 import {
   getClientes,
   crearCliente,
   actualizarCliente,
   eliminarCliente
 } from '../services/clientesService'
+
+import {
+  getMascotas
+} from '../services/mascotasService'
 
 const emptyForm = {
   nombre: '',
@@ -34,23 +36,33 @@ const emptyForm = {
   email: '',
   direccion: '',
   estado: 'Activo',
-  fechaRegistro: '',
-  mascotas: ''
+  fechaRegistro: ''
 }
 
-const getMascotasByClienteLocal = (id_cliente) =>
-  MASCOTAS.filter(m => m.id_cliente === Number(id_cliente)).map(m => m.nombre)
+const obtenerIdCliente = (cliente) => {
+  return cliente?.id_cliente ?? cliente?.idCliente ?? cliente?.id
+}
 
-const normalizarCliente = (c) => ({
-  ...c,
-  id: c.id || c.id_cliente,
-  fechaRegistro: c.fechaRegistro || 'Sin registro',
-  estado: c.estado || 'Activo',
-  mascotas: c.mascotas || getMascotasByClienteLocal(c.id_cliente)
-})
+const obtenerIdClienteMascota = (mascota) => {
+  return mascota?.id_cliente ?? mascota?.idCliente
+}
+
+const formatearFecha = (fecha) => {
+  if (!fecha || fecha === 'Sin registro') return 'Sin registro'
+
+  const partes = String(fecha).split('-')
+
+  if (partes.length === 3) {
+    return `${partes[2]}/${partes[1]}/${partes[0]}`
+  }
+
+  return fecha
+}
 
 export default function Clientes() {
   const [clientes, setClientes] = useState([])
+  const [mascotas, setMascotas] = useState([])
+
   const [loading, setLoading] = useState(true)
   const [errorPage, setErrorPage] = useState('')
 
@@ -62,22 +74,18 @@ export default function Clientes() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    const cargarClientes = async () => {
+    const cargarDatos = async () => {
       try {
         setLoading(true)
         setErrorPage('')
 
-        const data = await getClientes()
+        const [dataClientes, dataMascotas] = await Promise.all([
+          getClientes(),
+          getMascotas()
+        ])
 
-        setClientes(
-          data.map(c => ({
-            ...c,
-            id: c.id_cliente,
-            fechaRegistro: c.fechaRegistro || 'Sin registro',
-            estado: c.estado || 'Activo',
-            mascotas: c.mascotas || getMascotasByClienteLocal(c.id_cliente)
-          }))
-        )
+        setClientes(dataClientes)
+        setMascotas(dataMascotas)
       } catch (error) {
         setErrorPage(error.message || 'Error al cargar clientes.')
       } finally {
@@ -85,8 +93,32 @@ export default function Clientes() {
       }
     }
 
-    cargarClientes()
+    cargarDatos()
   }, [])
+
+  const mascotasDelCliente = (idCliente) => {
+    return mascotas.filter(m =>
+      Number(obtenerIdClienteMascota(m)) === Number(idCliente)
+    )
+  }
+
+  const normalizarCliente = (c) => {
+    const idCliente = obtenerIdCliente(c)
+    const mascotasAsociadas = mascotasDelCliente(idCliente)
+
+    return {
+      ...c,
+      id: idCliente,
+      id_cliente: c.id_cliente ?? c.idCliente ?? c.id,
+      idCliente: c.idCliente ?? c.id_cliente ?? c.id,
+      fechaRegistro: c.fechaRegistro || c.fecha_registro || 'Sin registro',
+      estado: c.estado || 'Activo',
+
+      // Mascotas reales desde backend/MySQL
+      mascotas: mascotasAsociadas.map(m => m.nombre),
+      mascotasDetalle: mascotasAsociadas
+    }
+  }
 
   const clientesNormalizados = clientes.map(normalizarCliente)
 
@@ -97,9 +129,9 @@ export default function Clientes() {
   )
 
   const totalClientes = clientes.length
-  const clientesActivos = clientes.filter(c => c.estado === 'Activo').length
+  const clientesActivos = clientes.filter(c => (c.estado || 'Activo') === 'Activo').length
   const conTelefono = clientes.filter(c => c.telefono).length
-  const totalMascotas = clientesNormalizados.reduce((acc, c) => acc + (c.mascotas?.length || 0), 0)
+  const totalMascotas = mascotas.length
 
   const initials = (c) =>
     `${c.nombre?.charAt(0) || ''}${c.apellido?.charAt(0) || ''}`.toUpperCase()
@@ -114,6 +146,7 @@ export default function Clientes() {
       ...emptyForm,
       fechaRegistro: new Date().toLocaleDateString('es-PE')
     })
+
     setEditId(null)
     setError('')
     setModal(true)
@@ -128,8 +161,7 @@ export default function Clientes() {
       email: c.email || '',
       direccion: c.direccion || '',
       estado: c.estado || 'Activo',
-      fechaRegistro: c.fechaRegistro || '',
-      mascotas: c.mascotas?.join(', ') || ''
+      fechaRegistro: c.fechaRegistro || ''
     })
 
     setEditId(c.id)
@@ -168,10 +200,7 @@ export default function Clientes() {
       email: form.email.trim(),
       direccion: form.direccion.trim(),
       estado: form.estado,
-      fechaRegistro: form.fechaRegistro || new Date().toLocaleDateString('es-PE'),
-      mascotas: form.mascotas
-        ? form.mascotas.split(',').map(m => m.trim()).filter(Boolean)
-        : []
+      fechaRegistro: form.fechaRegistro || new Date().toLocaleDateString('es-PE')
     }
 
     try {
@@ -180,12 +209,13 @@ export default function Clientes() {
 
         setClientes(prev =>
           prev.map(c =>
-            (c.id || c.id_cliente) === editId
+            Number(obtenerIdCliente(c)) === Number(editId)
               ? {
                   ...c,
                   ...actualizado,
                   id: editId,
-                  id_cliente: c.id_cliente || editId
+                  id_cliente: c.id_cliente || actualizado.id_cliente || editId,
+                  idCliente: c.idCliente || actualizado.idCliente || editId
                 }
               : c
           )
@@ -197,8 +227,9 @@ export default function Clientes() {
           ...prev,
           {
             ...nuevoCliente,
-            id: nuevoCliente.id_cliente,
-            mascotas: nuevoCliente.mascotas || []
+            id: nuevoCliente.id_cliente || nuevoCliente.idCliente,
+            id_cliente: nuevoCliente.id_cliente || nuevoCliente.idCliente,
+            idCliente: nuevoCliente.idCliente || nuevoCliente.id_cliente
           }
         ])
       }
@@ -216,7 +247,7 @@ export default function Clientes() {
 
     try {
       await eliminarCliente(id)
-      setClientes(prev => prev.filter(c => (c.id || c.id_cliente) !== id))
+      setClientes(prev => prev.filter(c => Number(obtenerIdCliente(c)) !== Number(id)))
     } catch (error) {
       alert(error.message || 'No se pudo eliminar el cliente.')
     }
@@ -532,14 +563,25 @@ export default function Clientes() {
                 </div>
               </div>
 
-              <div style={styles.field}>
-                <label style={styles.label}>Mascotas asociadas</label>
-                <input
-                  style={styles.input}
-                  placeholder="Ej: Max, Luna"
-                  value={form.mascotas}
-                  onChange={e => setForm({ ...form, mascotas: e.target.value })}
-                />
+              <div style={styles.petBox}>
+                <div style={styles.petBoxHeader}>
+                  <PawPrint size={17} />
+                  Mascotas asociadas
+                </div>
+
+                {editId && mascotasDelCliente(editId).length > 0 ? (
+                  <div style={styles.petList}>
+                    {mascotasDelCliente(editId).map(m => (
+                      <span key={m.id_mascota || m.idMascota} style={styles.petTag}>
+                        🐾 {m.nombre}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p style={styles.noPets}>
+                    Las mascotas se gestionan desde el módulo de Mascotas.
+                  </p>
+                )}
               </div>
 
               {error && <p style={styles.error}>{error}</p>}
@@ -617,7 +659,7 @@ export default function Clientes() {
                 <div style={styles.detailBox}>
                   <PawPrint size={17} color="var(--primary)" />
                   <span>Mascotas</span>
-                  <b>{modalDetalle.mascotas?.length || 0}</b>
+                  <b>{modalDetalle.mascotasDetalle?.length || 0}</b>
                 </div>
               </div>
 
@@ -639,11 +681,13 @@ export default function Clientes() {
                   Mascotas asociadas
                 </div>
 
-                {modalDetalle.mascotas?.length ? (
+                {modalDetalle.mascotasDetalle?.length ? (
                   <div style={styles.petList}>
-                    {modalDetalle.mascotas.map((m, i) => (
-                      <span key={i} style={styles.petTag}>
-                        🐾 {m}
+                    {modalDetalle.mascotasDetalle.map(m => (
+                      <span key={m.id_mascota || m.idMascota} style={styles.petTag}>
+                        🐾 {m.nombre}
+                        {m.especie ? ` · ${m.especie}` : ''}
+                        {m.raza ? ` · ${m.raza}` : ''}
                       </span>
                     ))}
                   </div>
@@ -663,7 +707,6 @@ export default function Clientes() {
     </div>
   )
 }
-
 const styles = {
   header: {
     display: 'flex',

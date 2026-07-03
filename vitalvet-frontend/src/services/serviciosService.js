@@ -1,6 +1,8 @@
-// src/services/serviciosService.js
+﻿// src/services/serviciosService.js
 
-const API_URL = 'http://localhost:8080/api/servicios'
+import { API_BASE_URL } from './apiConfig'
+
+const API_URL = `${API_BASE_URL}/servicios`
 
 const normalizarServicio = (s) => {
   return {
@@ -111,3 +113,4 @@ export const eliminarServicio = async (id_servicio) => {
     message: result.message
   }
 }
+

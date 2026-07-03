@@ -9,6 +9,8 @@ import java.util.List;
 @Service
 public class VeterinarioService {
 
+    private static final String HORARIOS_DEFAULT = "09:00, 10:30, 12:00";
+
     private final VeterinarioRepository veterinarioRepository;
 
     public VeterinarioService(VeterinarioRepository veterinarioRepository) {
@@ -29,7 +31,9 @@ public class VeterinarioService {
     }
 
     public Veterinario guardar(Veterinario veterinario) {
+        aplicarValoresPorDefecto(veterinario);
         validarVeterinario(veterinario);
+
         return veterinarioRepository.save(veterinario);
     }
 
@@ -45,6 +49,10 @@ public class VeterinarioService {
         veterinario.setFoto(datos.getFoto());
         veterinario.setEstado(datos.getEstado());
 
+        // Campo clave para que los horarios editados se guarden en MySQL
+        veterinario.setHorarios(datos.getHorarios());
+
+        aplicarValoresPorDefecto(veterinario);
         validarVeterinario(veterinario);
 
         return veterinarioRepository.save(veterinario);
@@ -54,6 +62,26 @@ public class VeterinarioService {
         Veterinario veterinario = obtenerPorId(id);
         veterinario.setEstado("Inactivo");
         veterinarioRepository.save(veterinario);
+    }
+
+    private void aplicarValoresPorDefecto(Veterinario veterinario) {
+        if (veterinario.getEstado() == null || veterinario.getEstado().isBlank()) {
+            veterinario.setEstado("Activo");
+        }
+
+        if (veterinario.getFoto() == null || veterinario.getFoto().isBlank()) {
+            veterinario.setFoto("🩺");
+        }
+
+        if (veterinario.getHorarios() == null || veterinario.getHorarios().isBlank()) {
+            veterinario.setHorarios(HORARIOS_DEFAULT);
+        } else {
+            veterinario.setHorarios(limpiarHorarios(veterinario.getHorarios()));
+        }
+    }
+
+    private String limpiarHorarios(String horarios) {
+        return horarios.replaceAll("\\s*,\\s*", ", ").trim();
     }
 
     private void validarVeterinario(Veterinario veterinario) {
@@ -79,12 +107,8 @@ public class VeterinarioService {
             throw new RuntimeException("El correo electrónico no es válido");
         }
 
-        if (veterinario.getEstado() == null || veterinario.getEstado().isBlank()) {
-            veterinario.setEstado("Activo");
-        }
-
-        if (veterinario.getFoto() == null || veterinario.getFoto().isBlank()) {
-            veterinario.setFoto("🩺");
+        if (veterinario.getHorarios() == null || veterinario.getHorarios().isBlank()) {
+            throw new RuntimeException("Debe registrar al menos un horario disponible");
         }
     }
 }

@@ -1,7 +1,6 @@
-// src/services/serviciosService.js
+import { API_BASE_URL } from './apiConfig'
 
-const API_URL = 'http://localhost:8080/api/servicios'
-
+const API_URL = `${API_BASE_URL}/servicios`
 const normalizarServicio = (s) => {
   return {
     ...s,

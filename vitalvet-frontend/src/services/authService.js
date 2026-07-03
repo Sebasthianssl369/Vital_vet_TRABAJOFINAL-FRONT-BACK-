@@ -1,25 +1,29 @@
-// src/services/authService.js
+﻿// src/services/authService.js
 
-const API_URL = 'http://localhost:8080/api/auth'
+import { API_BASE_URL } from './apiConfig'
+
+const API_URL = `${API_BASE_URL}/auth`
 
 const normalizarUsuario = (data) => {
   return {
-    id_usuario: data.idUsuario,
-    id_cliente: data.idCliente,
-    idUsuario: data.idUsuario,
-    idCliente: data.idCliente,
-    username: data.username,
-    nombre: data.nombre,
-    apellido: data.apellido,
-    email: data.email,
-    rol: data.rol,
-    token: data.token
+    id_usuario: data.idUsuario ?? data.id_usuario ?? null,
+    id_cliente: data.idCliente ?? data.id_cliente ?? null,
+
+    idUsuario: data.idUsuario ?? data.id_usuario ?? null,
+    idCliente: data.idCliente ?? data.id_cliente ?? null,
+
+    username: data.username ?? '',
+    nombre: data.nombre ?? '',
+    apellido: data.apellido ?? '',
+    email: data.email ?? '',
+    rol: data.rol ?? '',
+    token: data.token ?? ''
   }
 }
 
-export const loginUsuario = async ({ username, password, rol }) => {
-  if (!username || !password || !rol) {
-    throw new Error('Usuario, contraseña y rol son obligatorios.')
+export const loginUsuario = async ({ username, password }) => {
+  if (!username || !password) {
+    throw new Error('Usuario y contraseña son obligatorios.')
   }
 
   const response = await fetch(`${API_URL}/login`, {
@@ -28,9 +32,8 @@ export const loginUsuario = async ({ username, password, rol }) => {
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
-      username,
-      password,
-      rol
+      username: username.trim().toLowerCase(),
+      password
     })
   })
 
@@ -66,12 +69,12 @@ export const registrarCliente = async (data) => {
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
-      nombre: data.nombre,
-      apellido: data.apellido,
+      nombre: data.nombre.trim(),
+      apellido: data.apellido.trim(),
       dni: data.dni,
-      telefono: data.telefono,
-      email: data.email,
-      username: data.username,
+      telefono: data.telefono || '',
+      email: data.email.trim().toLowerCase(),
+      username: data.username.trim().toLowerCase(),
       password: data.password
     })
   })
@@ -104,3 +107,5 @@ export const getUsuarioActual = () => {
     return null
   }
 }
+
+

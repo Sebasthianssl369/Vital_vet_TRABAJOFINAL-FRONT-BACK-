@@ -1,6 +1,8 @@
-// src/services/citasService.js
+﻿// src/services/citasService.js
 
-const API_URL = 'http://localhost:8080/api/citas'
+import { API_BASE_URL } from './apiConfig'
+
+const API_URL = `${API_BASE_URL}/citas`
 
 const normalizarCita = (c) => {
   return {
@@ -128,3 +130,5 @@ export const eliminarCita = async (id_cita) => {
     message: result.message
   }
 }
+
+

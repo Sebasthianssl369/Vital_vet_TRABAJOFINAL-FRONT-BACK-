@@ -19,8 +19,7 @@ import {
 
 const emptyLogin = {
   username: '',
-  password: '',
-  rol: 'cliente'
+  password: ''
 }
 
 const emptyRegister = {
@@ -36,6 +35,16 @@ const emptyRegister = {
 
 const validarEmail = (email) => {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+}
+
+const obtenerRutaPorRol = (rol) => {
+  const rolNormalizado = String(rol || '').toLowerCase()
+
+  if (rolNormalizado === 'administrador' || rolNormalizado === 'admin') {
+    return '/dashboard'
+  }
+
+  return '/cliente/citas'
 }
 
 export default function Login() {
@@ -65,13 +74,12 @@ export default function Login() {
 
       const userData = await loginUsuario({
         username: formLogin.username.trim(),
-        password: formLogin.password,
-        rol: formLogin.rol
+        password: formLogin.password
       })
 
       login(userData)
 
-      navigate(userData.rol === 'administrador' ? '/dashboard' : '/cliente/citas')
+      navigate(obtenerRutaPorRol(userData.rol))
     } catch (error) {
       setError(error.message || 'No se pudo iniciar sesión.')
     } finally {
@@ -146,8 +154,7 @@ export default function Login() {
         setError('')
         setFormLogin({
           username: username.trim(),
-          password: '',
-          rol: 'cliente'
+          password: ''
         })
         setFormReg(emptyRegister)
       }, 1600)
@@ -231,7 +238,7 @@ export default function Login() {
 
               <p style={styles.sub}>
                 {modo === 'login'
-                  ? 'Ingresa tus credenciales para acceder al sistema.'
+                  ? 'Ingresa tus credenciales. El sistema detectará automáticamente tu tipo de usuario.'
                   : 'Completa tus datos para registrarte como cliente.'}
               </p>
             </div>
@@ -305,36 +312,6 @@ export default function Login() {
                   </div>
                 </div>
 
-                <div style={styles.field}>
-                  <label style={styles.label}>Tipo de acceso</label>
-
-                  <div style={styles.roleGrid}>
-                    <button
-                      type="button"
-                      style={{
-                        ...styles.roleBtn,
-                        ...(formLogin.rol === 'cliente' ? styles.roleActive : {})
-                      }}
-                      onClick={() => setFormLogin({ ...formLogin, rol: 'cliente' })}
-                      disabled={loadingLogin}
-                    >
-                      Cliente
-                    </button>
-
-                    <button
-                      type="button"
-                      style={{
-                        ...styles.roleBtn,
-                        ...(formLogin.rol === 'administrador' ? styles.roleActive : {})
-                      }}
-                      onClick={() => setFormLogin({ ...formLogin, rol: 'administrador' })}
-                      disabled={loadingLogin}
-                    >
-                      Administrador
-                    </button>
-                  </div>
-                </div>
-
                 {error && <p style={styles.error}>{error}</p>}
 
                 <button type="submit" style={styles.btnPrimary} disabled={loadingLogin}>
@@ -351,6 +328,8 @@ export default function Login() {
                 <div style={styles.infoBox}>
                   <strong>Accesos de prueba:</strong>
                   <span> Admin: admin / 1234 · Cliente: cliente / 1234</span>
+                  <br />
+                  <span>El rol se detecta automáticamente según el usuario registrado.</span>
                 </div>
               </form>
             )}
